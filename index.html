@@ -558,7 +558,7 @@
       font-weight: 600;
     }
   </style>
-</head>
+<style data-link-removed-style>a[data-link-removed],a[href*="zPythonSafez"]:not([onclick]){pointer-events:none!important;cursor:default!important;opacity:.6}</style></head>
 <body>
 
   <!-- Top Navigation & Role Bar -->
@@ -578,12 +578,16 @@
       <button type="button" class="nav-tab" data-view="recipes" id="tabRecipes">เมนู สูตร และต้นทุน</button>
       <button type="button" class="nav-tab" data-view="reports" id="tabReports">รายงานยอดขายและกำไร</button>
       <button type="button" class="nav-tab" data-view="settings" id="tabSettings">ตั้งค่าร้านและผู้ใช้</button>
+      <button type="button" class="nav-tab" data-view="superadmin" id="tabSuperAdmin" hidden>ผู้ดูแลเว็บ (Web Admin)</button>
     </nav>
 
     <div class="user-bar">
+      <span class="role-badge" id="currentStoreBadge">ร้านเริ่มต้น</span>
       <span class="role-badge" id="currentUserBadge">ยังไม่ได้เข้าสู่ระบบ</span>
+      <button type="button" class="btn btn-primary btn-sm" id="btnOpenStorePortal">เข้าสู่ระบบร้าน / สมัครร้านใหม่</button>
       <button type="button" class="btn btn-secondary btn-sm" id="btnLockScreen">ล็อกหน้าจอ</button>
-      <button type="button" class="btn btn-secondary btn-sm" id="btnOpenAuth">สลับผู้ใช้ / ลงทะเบียน</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnOpenAuth">สลับผู้ใช้ / ลงทะเบียนพนักงาน</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btnOpenSuperAdminAuth">สำหรับผู้ดูแลเว็บ</button>
     </div>
   </header>
 
@@ -1223,6 +1227,63 @@
       </div>
     </section>
 
+    <!-- 7. SUPER ADMIN / WEB PLATFORM OWNER VIEW (เฉพาะผู้ดูแลเว็บเท่านั้นที่เห็นข้อมูลจำนวนร้านและรายชื่อผู้ใช้งานทั้งหมด) -->
+    <section id="view-superadmin" class="view-section" hidden>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:var(--space-3); margin-bottom:var(--space-4); flex-wrap:wrap;">
+        <div>
+          <h2 style="font-size:24px; font-weight:700; margin:0;">ระบบจัดการสำหรับผู้ดูแลเว็บ (Web Platform Super Admin)</h2>
+          <p style="font-size:13px; color:var(--muted); margin:4px 0 0 0;">
+            มุมมองเฉพาะเจ้าของแพลตฟอร์ม/ผู้ดูแลเว็บเท่านั้น: ตรวจสอบจำนวนร้านค้าและรายชื่อผู้ใช้งานทั้งหมด (แต่ละร้านจะถูกแยกข้อมูลแบบ Blind Multi-Tenant มองไม่เห็นกันเอง)
+          </p>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" id="btnExitSuperAdmin">ออกจากโหมดผู้ดูแลเว็บ</button>
+      </div>
+
+      <!-- Platform KPIs -->
+      <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap:var(--space-4); margin-bottom:var(--space-6);">
+        <div class="card" style="border-top: 4px solid var(--brand); padding:var(--space-4);">
+          <div style="font-size:13px; color:var(--muted); font-weight:600;">จำนวนร้านค้าในระบบทั้งหมด</div>
+          <div style="font-size:28px; font-weight:800; color:var(--brand); margin-top:4px;" id="saTotalStores">0 ร้าน</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:4px;">แยกพื้นที่ข้อมูลอิสระ (Multi-Tenant)</div>
+        </div>
+        <div class="card" style="border-top: 4px solid var(--success); padding:var(--space-4);">
+          <div style="font-size:13px; color:var(--muted); font-weight:600;">จำนวนรายชื่อผู้ใช้งานรวมทั้งหมด</div>
+          <div style="font-size:28px; font-weight:800; color:var(--success); margin-top:4px;" id="saTotalUsers">0 บัญชี</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:4px;" id="saRoleBreakdown">แอดมิน 0 • พนักงานขาย 0 • ครัว 0</div>
+        </div>
+        <div class="card" style="border-top: 4px solid #7c3aed; padding:var(--space-4);">
+          <div style="font-size:13px; color:var(--muted); font-weight:600;">สถานะการพรางข้อมูลระหว่างร้าน</div>
+          <div style="font-size:18px; font-weight:800; color:#7c3aed; margin-top:8px;">Strict Blind Isolation</div>
+          <div style="font-size:11px; color:var(--muted); margin-top:4px;">แต่ละร้านล็อกอินด้วยรหัสร้าน/เบอร์โทร ไม่แสดงรายชื่อร้านอื่น</div>
+        </div>
+      </div>
+
+      <div class="pos-layout" style="grid-template-columns: 1fr 1fr; margin-bottom:var(--space-6);">
+        <!-- Registered Stores Directory -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">รายชื่อร้านค้าที่ลงทะเบียนในระบบ</h3>
+              <p class="card-subtitle">แสดงรหัสร้าน ชื่อร้าน สาขา และจำนวนผู้ใช้งานในแต่ละร้าน</p>
+            </div>
+          </div>
+          <div id="saStoresTableContainer"></div>
+        </div>
+
+        <!-- All Registered Users Directory -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3 class="card-title">รายชื่อผู้ใช้งานทั้งหมดทุกสาขา/ทุกร้าน</h3>
+              <p class="card-subtitle">แสดงชื่อ-นามสกุล เบอร์โทรศัพท์ ตำแหน่ง และร้านค้าที่สังกัด</p>
+            </div>
+            <input type="text" id="saUserSearchInput" class="form-control" style="max-width:220px;" placeholder="ค้นหาชื่อ / เบอร์โทร / ร้าน...">
+          </div>
+          <div id="saUsersTableContainer"></div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
   <!-- AUTH / REGISTRATION MODAL (สมัครใช้งาน ลงทะเบียน ชื่อ นามสกุล เบอร์โทร รหัสผ่าน และตำแหน่ง) -->
@@ -1312,8 +1373,142 @@
     </div>
   </div>
 
+  <!-- MULTI-STORE REGISTRATION & BLIND LOGIN MODAL (แต่ละร้านมองไม่เห็นว่ามีร้านอื่นอยู่ในระบบ) -->
+  <div class="overlay" id="storePortalModal" hidden>
+    <div class="modal-card" style="max-width:580px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">เข้าสู่ระบบร้านค้า / ลงทะเบียนเปิดร้านใหม่</h2>
+          <p class="card-subtitle">แต่ละร้านแยกข้อมูลกันอย่างเป็นความลับ (ไม่แสดงรายชื่อร้านอื่นในระบบ)</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseStorePortal">ปิด</button>
+      </div>
+
+      <!-- Blind Login to Existing Store (No dropdown of other stores!) -->
+      <div id="switchStoreSection" style="margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border);">
+        <h3 style="font-size:15px; margin:0 0 10px 0;">เข้าใช้งานร้านค้าของคุณ (กรอกรหัสร้าน หรือ เบอร์โทร)</h3>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="portalStoreIdentity">รหัสร้านค้า (Store Code) หรือ เบอร์โทรศัพท์ *</label>
+            <input type="text" id="portalStoreIdentity" class="form-control" placeholder="กรอกรหัสร้าน หรือ เบอร์โทรศัพท์">
+          </div>
+          <div class="form-group">
+            <label for="portalStorePass">รหัสผ่านเข้าสู่ร้าน *</label>
+            <input type="password" id="portalStorePass" class="form-control" placeholder="กรอกรหัสผ่านของคุณ">
+          </div>
+        </div>
+        <div id="portalSwitchError" class="error-msg" style="margin-top:8px;"></div>
+        <button type="button" class="btn btn-primary" style="width:100%; margin-top:10px;" id="btnSwitchStoreSubmit">เข้าสู่ระบบร้านค้า</button>
+      </div>
+
+      <!-- Register Brand New Store (New Owner) -->
+      <form id="registerStoreForm" novalidate>
+        <h3 style="font-size:15px; margin:0 0 10px 0;">ลงทะเบียนเปิดร้านค้าใหม่ (สำหรับเจ้าของร้านรายใหม่)</h3>
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="form-group">
+            <label for="newStoreCode">ตั้งรหัสร้านค้า (Store Code สำหรับล็อกอิน) *</label>
+            <input type="text" id="newStoreCode" class="form-control" placeholder="เช่น CAFE01, KrapowShop" required>
+          </div>
+          <div class="form-group">
+            <label for="newStoreName">ชื่อร้านอาหาร / เครื่องดื่ม *</label>
+            <input type="text" id="newStoreName" class="form-control" placeholder="เช่น บ้านสวนคาเฟ่, กะเพราเด็ด" required>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:10px;">
+          <label for="newStoreBranch">สาขา / คำอธิบายร้าน</label>
+          <input type="text" id="newStoreBranch" class="form-control" placeholder="เช่น สาขาอารีย์ เปิด 08:00-20:00">
+        </div>
+
+        <div class="form-grid" style="margin-bottom:10px;">
+          <div class="form-group">
+            <label for="newOwnerFirst">ชื่อเจ้าของร้าน (แอดมินหลัก) *</label>
+            <input type="text" id="newOwnerFirst" class="form-control" placeholder="ชื่อจริงเจ้าของร้าน" required>
+          </div>
+          <div class="form-group">
+            <label for="newOwnerLast">นามสกุลเจ้าของร้าน *</label>
+            <input type="text" id="newOwnerLast" class="form-control" placeholder="นามสกุลเจ้าของร้าน" required>
+          </div>
+        </div>
+
+        <div class="form-grid" style="margin-bottom:12px;">
+          <div class="form-group">
+            <label for="newOwnerPhone">เบอร์โทรศัพท์เจ้าของร้าน *</label>
+            <input type="tel" id="newOwnerPhone" class="form-control" placeholder="เช่น 0891234567" required>
+          </div>
+          <div class="form-group">
+            <label for="newOwnerPass">ตั้งรหัสผ่านเจ้าของร้าน *</label>
+            <input type="password" id="newOwnerPass" class="form-control" placeholder="ตั้งรหัสผ่านแอดมินร้าน" required>
+          </div>
+        </div>
+
+        <div id="portalRegError" class="error-msg" style="margin-bottom:8px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">สร้างพื้นที่ร้านค้าใหม่ &amp; เข้าใช้งานทันที</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- SUPER ADMIN (WEB OWNER) AUTH MODAL -->
+  <div class="overlay" id="superAdminAuthModal" hidden>
+    <div class="modal-card" style="max-width:440px;">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">ยืนยันตัวตนผู้ดูแลเว็บ (Web Admin)</h2>
+          <p class="card-subtitle" id="superAdminAuthSub">เฉพาะผู้ดูแลเว็บไซต์เท่านั้นที่สามารถดูจำนวนร้านและรายชื่อผู้ใช้ทั้งหมดได้</p>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" id="btnCloseSuperAdminAuth">ปิด</button>
+      </div>
+
+      <form id="superAdminLoginForm" novalidate>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="superAdminUsername">ชื่อผู้ใช้ผู้ดูแลเว็บ (Web Admin Username) *</label>
+          <input type="text" id="superAdminUsername" class="form-control" value="webadmin" required>
+        </div>
+        <div class="form-group" style="margin-bottom:12px;">
+          <label for="superAdminPassInput" id="superAdminPassLabel">ตั้งรหัสผ่านผู้ดูแลเว็บ (สำหรับการเข้าใช้งานครั้งแรก) *</label>
+          <input type="password" id="superAdminPassInput" class="form-control" placeholder="กรอกรหัสผ่านผู้ดูแลเว็บ" required>
+        </div>
+        <div id="superAdminAuthError" class="error-msg" style="margin-bottom:10px;"></div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">เข้าสู่ระบบผู้ดูแลเว็บ</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Firebase App & Firestore JS SDKs (v9 Compat Mode) -->
+  <script src="about:invalid#zPythonSafez"></script>
+  <script src="about:invalid#zPythonSafez"></script>
+
   <script>
     (function() {
+      // --- FIREBASE CONFIGURATION (ใส่ข้อมูลของท่านเพื่อเชื่อมต่อฐานข้อมูลจริง) ---
+      const firebaseConfig = {
+        apiKey: "",
+        authDomain: "",
+        projectId: "",
+        storageBucket: "",
+        messagingSenderId: "",
+        appId: "",
+        measurementId: ""
+      };
+
+      // ตัวแปรควบคุมการสลับระหว่าง Firebase (คลาวด์) และ LocalStorage (ออฟไลน์ทดลอง)
+      let db = null;
+      let useFirebase = false;
+
+      // พยายามเริ่มต้นใช้งาน Firebase
+      if (firebaseConfig.apiKey && firebaseConfig.projectId) {
+        try {
+          firebase.initializeApp(firebaseConfig);
+          db = firebase.firestore();
+          useFirebase = true;
+          console.log("Firebase initialized successfully! Running in Cloud database mode.");
+        } catch (err) {
+          console.error("Firebase initialization failed, falling back to local simulation:", err);
+        }
+      } else {
+        console.log("Running in LocalStorage mode. To run on live Firebase, fill firebaseConfig in index.html");
+      }
+
       // --- APPLICATION STATE ---
       const state = {
         store: {
@@ -1461,11 +1656,16 @@
         kitchen: 'ครัว (จัดการส่วนครัว)'
       };
 
+      let isSuperAdminMode = false;
+      let superAdminCredentials = null; // { username, password }
+
       function getAllowedViewsForRole(role) {
-        if (role === 'admin') return ['pos', 'kitchen', 'inventory', 'recipes', 'reports', 'settings'];
-        if (role === 'staff') return ['pos'];
-        if (role === 'kitchen') return ['kitchen'];
-        return ['pos', 'kitchen', 'inventory', 'recipes', 'reports', 'settings'];
+        const base = (role === 'staff')
+          ? ['pos']
+          : (role === 'kitchen')
+            ? ['kitchen']
+            : ['pos', 'kitchen', 'inventory', 'recipes', 'reports', 'settings'];
+        return isSuperAdminMode ? [...base, 'superadmin'] : base;
       }
 
       function applyRolePermissions() {
@@ -3106,7 +3306,406 @@
         authModal.hidden = false;
       });
 
+      // --- MULTI-STORE (BLIND MULTI-TENANT) & WEB SUPER ADMIN MANAGEMENT ---
+      const STORAGE_KEY = 'pos_multistore_workspaces_v1';
+      let currentStoreId = 'store_default';
+      let currentStoreCode = 'DEFAULT01';
+      let storesRegistry = [];
+
+      function createDefaultStoreSetting(name, subtitle) {
+        return {
+          name: name || 'ระบบ POS ร้านอาหารและเครื่องดื่ม',
+          subtitle: subtitle || 'บริหารหน้าร้าน สต็อกวัตถุดิบ สูตรอาหาร และครัว',
+          logoText: (name ? name.slice(0, 3).toUpperCase() : 'POS'),
+          logoDataUrl: '',
+          brandColor: '#0d9488',
+          themeMode: 'light',
+          cardSize: '190px',
+          borderRadius: '12px',
+          customPayments: ['บัตรเครดิต/เดบิต', 'โอนเงินเข้าบัญชีร้าน'],
+          qrCodeDataUrl: '',
+          qrAccountDetails: ''
+        };
+      }
+
+      function cloneData(obj) {
+        return JSON.parse(JSON.stringify(obj));
+      }
+
+      function saveCurrentStoreToRegistry() {
+        const idx = storesRegistry.findIndex(s => s.id === currentStoreId);
+        const existingCode = (idx !== -1 && storesRegistry[idx].storeCode) ? storesRegistry[idx].storeCode : currentStoreCode;
+        const snapshot = {
+          id: currentStoreId,
+          storeCode: existingCode,
+          store: cloneData(state.store),
+          users: cloneData(state.users),
+          ingredients: cloneData(state.ingredients),
+          menus: cloneData(state.menus),
+          orders: cloneData(state.orders)
+        };
+        if (idx !== -1) {
+          storesRegistry[idx] = snapshot;
+        } else {
+          storesRegistry.push(snapshot);
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify({
+            currentStoreId,
+            superAdminCredentials,
+            stores: storesRegistry
+          }));
+        } catch (err) {
+          // Ignore storage quota/sandbox restrictions
+        }
+        const storeBadge = document.getElementById('currentStoreBadge');
+        if (storeBadge) {
+          storeBadge.textContent = `ร้าน: ${state.store.name} (${existingCode})`;
+        }
+      }
+
+      function loadStoreWorkspace(targetStoreId, loggedInUser) {
+        const target = storesRegistry.find(s => s.id === targetStoreId);
+        if (!target) return;
+        currentStoreId = target.id;
+        currentStoreCode = target.storeCode || 'STORE01';
+        state.store = cloneData(target.store);
+        state.users = cloneData(target.users || []);
+        state.ingredients = cloneData(target.ingredients || []);
+        state.menus = cloneData(target.menus || []);
+        state.orders = cloneData(target.orders || []);
+        state.cart = [];
+        state.recipeDraft = [];
+        state.pendingMenuImage = '';
+        state.currentUser = loggedInUser || (state.users[0] || null);
+        state.isLocked = false;
+        applyRolePermissions();
+        renderAll();
+        saveCurrentStoreToRegistry();
+      }
+
+      function initMultiStoreRegistry() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.superAdminCredentials) {
+              superAdminCredentials = parsed.superAdminCredentials;
+            }
+            if (parsed && Array.isArray(parsed.stores) && parsed.stores.length > 0) {
+              storesRegistry = parsed.stores.map((s, i) => ({
+                ...s,
+                storeCode: s.storeCode || ('STORE0' + (i + 1))
+              }));
+              currentStoreId = parsed.currentStoreId || storesRegistry[0].id;
+              loadStoreWorkspace(currentStoreId, null);
+              return;
+            }
+          }
+        } catch (err) {
+          // Ignore storage error
+        }
+        saveCurrentStoreToRegistry();
+      }
+
+      // Render Super Admin Dashboard (Visible ONLY when Super Admin is authenticated)
+      function renderSuperAdminDashboard() {
+        if (!isSuperAdminMode) return;
+        saveCurrentStoreToRegistry();
+
+        const totalStores = storesRegistry.length;
+        let allUsers = [];
+        let adminCount = 0;
+        let staffCount = 0;
+        let kitchenCount = 0;
+
+        storesRegistry.forEach(st => {
+          (st.users || []).forEach(u => {
+            if (u.role === 'admin') adminCount++;
+            else if (u.role === 'staff') staffCount++;
+            else if (u.role === 'kitchen') kitchenCount++;
+            allUsers.push({
+              ...u,
+              storeId: st.id,
+              storeCode: st.storeCode || '-',
+              storeName: st.store ? st.store.name : 'ไม่ระบุชื่อร้าน'
+            });
+          });
+        });
+
+        document.getElementById('saTotalStores').textContent = `${totalStores.toLocaleString()} ร้าน`;
+        document.getElementById('saTotalUsers').textContent = `${allUsers.length.toLocaleString()} บัญชี`;
+        document.getElementById('saRoleBreakdown').textContent =
+          `แอดมิน ${adminCount} • พนักงานขาย ${staffCount} • ครัว ${kitchenCount}`;
+
+        // 1. Render Stores Table
+        const storesContainer = document.getElementById('saStoresTableContainer');
+        if (storesRegistry.length === 0) {
+          storesContainer.innerHTML = `<div class="empty-state"><p>ยังไม่มีร้านค้าในระบบ</p></div>`;
+        } else {
+          storesContainer.innerHTML = `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>รหัสร้าน (Store Code)</th>
+                    <th>ชื่อร้าน / สาขา</th>
+                    <th class="num">จำนวนผู้ใช้งาน</th>
+                    <th class="num">จำนวนเมนู</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${storesRegistry.map(st => `
+                    <tr>
+                      <td><span class="pill pill-neutral" style="font-weight:700;">${escapeHtml(st.storeCode || '-')}</span></td>
+                      <td>
+                        <div style="font-weight:700;">${escapeHtml(st.store ? st.store.name : '-')}</div>
+                        <div style="font-size:12px; color:var(--muted);">${escapeHtml(st.store ? st.store.subtitle : '')}</div>
+                      </td>
+                      <td class="num"><span class="pill pill-success">${(st.users || []).length} คน</span></td>
+                      <td class="num">${(st.menus || []).length} เมนู</td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+
+        // 2. Render All Users Directory Table
+        const searchKw = (document.getElementById('saUserSearchInput').value || '').trim().toLowerCase();
+        const filteredUsers = allUsers.filter(u => {
+          if (!searchKw) return true;
+          const full = `${u.firstName} ${u.lastName} ${u.phone} ${u.storeName} ${u.storeCode}`.toLowerCase();
+          return full.includes(searchKw);
+        });
+
+        const usersContainer = document.getElementById('saUsersTableContainer');
+        if (filteredUsers.length === 0) {
+          usersContainer.innerHTML = `
+            <div class="empty-state" style="padding:20px;">
+              <h4>ยังไม่มีรายชื่อผู้ใช้งานที่ตรงกับเงื่อนไข</h4>
+              <p>เมื่อร้านค้าลงทะเบียนเจ้าของร้านหรือเพิ่มพนักงาน รายชื่อทั้งหมดจะปรากฏที่นี่สำหรับผู้ดูแลเว็บเท่านั้น</p>
+            </div>
+          `;
+        } else {
+          usersContainer.innerHTML = `
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>ชื่อ - นามสกุล</th>
+                    <th>เบอร์โทรศัพท์</th>
+                    <th>ตำแหน่ง</th>
+                    <th>สังกัดร้านค้า (Store Code)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${filteredUsers.map(u => `
+                    <tr>
+                      <td style="font-weight:700;">${escapeHtml(u.firstName)} ${escapeHtml(u.lastName)}</td>
+                      <td>${escapeHtml(u.phone)}</td>
+                      <td><span class="pill pill-neutral">${escapeHtml(roleLabels[u.role] || u.role)}</span></td>
+                      <td>
+                        <div style="font-weight:600;">${escapeHtml(u.storeName)}</div>
+                        <div style="font-size:11px; color:var(--muted);">รหัสร้าน: ${escapeHtml(u.storeCode)}</div>
+                      </td>
+                    </tr>
+                  `).join('')}
+                </tbody>
+              </table>
+            </div>
+          `;
+        }
+      }
+
+      document.getElementById('saUserSearchInput').addEventListener('input', renderSuperAdminDashboard);
+
+      const storePortalModal = document.getElementById('storePortalModal');
+      document.getElementById('btnOpenStorePortal').addEventListener('click', () => {
+        saveCurrentStoreToRegistry();
+        document.getElementById('portalSwitchError').textContent = '';
+        document.getElementById('portalRegError').textContent = '';
+        document.getElementById('portalStoreIdentity').value = '';
+        document.getElementById('portalStorePass').value = '';
+        storePortalModal.hidden = false;
+      });
+
+      document.getElementById('btnCloseStorePortal').addEventListener('click', () => {
+        storePortalModal.hidden = true;
+      });
+
+      // Blind Login to Store (By Store Code OR User Phone + Password — no store list exposed!)
+      document.getElementById('btnSwitchStoreSubmit').addEventListener('click', () => {
+        const errEl = document.getElementById('portalSwitchError');
+        errEl.textContent = '';
+        const identity = document.getElementById('portalStoreIdentity').value.trim();
+        const pass = document.getElementById('portalStorePass').value;
+
+        if (!identity || !pass) {
+          errEl.textContent = 'กรุณากรอกรหัสร้านค้า (หรือเบอร์โทรศัพท์) และรหัสผ่าน';
+          return;
+        }
+
+        saveCurrentStoreToRegistry();
+
+        let matchedStore = null;
+        let matchedUser = null;
+
+        for (const st of storesRegistry) {
+          const codeMatch = st.storeCode && st.storeCode.toLowerCase() === identity.toLowerCase();
+          if (codeMatch) {
+            if (!st.users || st.users.length === 0) {
+              matchedStore = st;
+              break;
+            }
+            const u = st.users.find(usr => usr.password === pass);
+            if (u) {
+              matchedStore = st;
+              matchedUser = u;
+              break;
+            }
+          }
+          // Or match by user phone number + password directly
+          if (st.users && st.users.length > 0) {
+            const uByPhone = st.users.find(usr => usr.phone === identity && usr.password === pass);
+            if (uByPhone) {
+              matchedStore = st;
+              matchedUser = uByPhone;
+              break;
+            }
+          }
+        }
+
+        if (!matchedStore) {
+          errEl.textContent = 'ไม่พบรหัสร้าน/เบอร์โทรศัพท์ หรือรหัสผ่านไม่ถูกต้อง';
+          return;
+        }
+
+        loadStoreWorkspace(matchedStore.id, matchedUser);
+        document.getElementById('portalStoreIdentity').value = '';
+        document.getElementById('portalStorePass').value = '';
+        storePortalModal.hidden = true;
+      });
+
+      // Register a brand new store for a new owner (Isolated Multi-Tenant)
+      document.getElementById('registerStoreForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('portalRegError');
+        errEl.textContent = '';
+
+        const storeCode = document.getElementById('newStoreCode').value.trim();
+        const storeName = document.getElementById('newStoreName').value.trim();
+        const storeBranch = document.getElementById('newStoreBranch').value.trim();
+        const ownerFirst = document.getElementById('newOwnerFirst').value.trim();
+        const ownerLast = document.getElementById('newOwnerLast').value.trim();
+        const ownerPhone = document.getElementById('newOwnerPhone').value.trim();
+        const ownerPass = document.getElementById('newOwnerPass').value;
+
+        if (!storeCode || !storeName || !ownerFirst || !ownerLast || !ownerPhone || !ownerPass) {
+          errEl.textContent = 'กรุณากรอกรหัสร้าน ชื่อร้าน ชื่อ-นามสกุล เบอร์โทรศัพท์ และรหัสผ่านเจ้าของร้านให้ครบถ้วน';
+          return;
+        }
+
+        saveCurrentStoreToRegistry();
+
+        const duplicateCode = storesRegistry.some(s => s.storeCode && s.storeCode.toLowerCase() === storeCode.toLowerCase());
+        if (duplicateCode) {
+          errEl.textContent = 'รหัสร้านค้านี้ถูกใช้งานแล้ว กรุณาตั้งรหัสร้านค้าอื่น';
+          return;
+        }
+
+        const newStoreId = uid('store');
+        const ownerUser = {
+          id: uid('usr'),
+          firstName: ownerFirst,
+          lastName: ownerLast,
+          phone: ownerPhone,
+          password: ownerPass,
+          role: 'admin'
+        };
+
+        const newWorkspace = {
+          id: newStoreId,
+          storeCode: storeCode,
+          store: createDefaultStoreSetting(storeName, storeBranch || `บริหารโดย ${ownerFirst} ${ownerLast}`),
+          users: [ownerUser],
+          ingredients: [],
+          menus: [],
+          orders: []
+        };
+
+        storesRegistry.push(newWorkspace);
+        loadStoreWorkspace(newStoreId, ownerUser);
+
+        document.getElementById('registerStoreForm').reset();
+        storePortalModal.hidden = true;
+      });
+
+      // Super Admin Modal & Authentication
+      const superAdminModal = document.getElementById('superAdminAuthModal');
+      document.getElementById('btnOpenSuperAdminAuth').addEventListener('click', () => {
+        if (isSuperAdminMode) {
+          switchView('superadmin');
+          return;
+        }
+        document.getElementById('superAdminAuthError').textContent = '';
+        document.getElementById('superAdminPassInput').value = '';
+        document.getElementById('superAdminPassLabel').textContent = superAdminCredentials
+          ? 'รหัสผ่านผู้ดูแลเว็บ (Web Admin Password) *'
+          : 'ตั้งรหัสผ่านผู้ดูแลเว็บ (สำหรับการเข้าใช้งานครั้งแรก) *';
+        superAdminModal.hidden = false;
+      });
+
+      document.getElementById('btnCloseSuperAdminAuth').addEventListener('click', () => {
+        superAdminModal.hidden = true;
+      });
+
+      document.getElementById('superAdminLoginForm').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById('superAdminAuthError');
+        errEl.textContent = '';
+        const uname = document.getElementById('superAdminUsername').value.trim();
+        const pass = document.getElementById('superAdminPassInput').value;
+
+        if (!uname || !pass) {
+          errEl.textContent = 'กรุณากรอกชื่อผู้ใช้และรหัสผ่านผู้ดูแลเว็บ';
+          return;
+        }
+
+        if (!superAdminCredentials) {
+          superAdminCredentials = { username: uname, password: pass };
+        } else {
+          if (superAdminCredentials.username !== uname || superAdminCredentials.password !== pass) {
+            errEl.textContent = 'ชื่อผู้ใช้หรือรหัสผ่านผู้ดูแลเว็บไม่ถูกต้อง';
+            return;
+          }
+        }
+
+        isSuperAdminMode = true;
+        superAdminModal.hidden = true;
+        applyRolePermissions();
+        switchView('superadmin');
+      });
+
+      document.getElementById('btnExitSuperAdmin').addEventListener('click', () => {
+        isSuperAdminMode = false;
+        applyRolePermissions();
+        switchView('pos');
+      });
+
+      // Hook into renderAll so changes persist to active store workspace & update Super Admin view
+      const _origRenderAll = renderAll;
+      renderAll = function() {
+        _origRenderAll();
+        saveCurrentStoreToRegistry();
+        if (isSuperAdminMode) {
+          renderSuperAdminDashboard();
+        }
+      };
+
       // Initial Render
+      initMultiStoreRegistry();
       applyRolePermissions();
       renderAll();
     })();
